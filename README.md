@@ -1,23 +1,25 @@
 # SomethingBus
 
-**Open FPGA Hardware-in-the-Loop platform for bringing legacy expansion hardware back under Linux control.**
+**日本語** | [English](README_EN.md)
 
-> Status: concept / pre-hardware PoC  
-> First target: an AGP graphics card, initially a PowerColor Radeon 9600-class board (`R96LE-C3` candidate). Exact board/GPU details and any PCI-compatible strap behavior must be verified from primary documentation and measurements before hardware modification.
+**古い拡張ハードウェアを、Linux から再び扱えるようにするためのオープン FPGA Hardware-in-the-Loop プラットフォーム。**
 
-## What is SomethingBus?
+> 状態: 構想 / ハードウェア PoC 前  
+> 最初の対象: AGP GPU。現時点では PowerColor Radeon 9600 系 (`R96LE-C3` 候補) を想定。正確な基板/GPU仕様や PCI 互換ストラップの有無は、改造前に一次資料と実測で確認する。
 
-SomethingBus is an open hardware/software experiment platform for controlling and bringing up old PC expansion hardware from a modern Linux host.
+## SomethingBus とは
 
-The idea is to separate the system into reusable layers:
+SomethingBus は、古い PC 用拡張ハードウェアを現代の Linux ホストから制御・bring-up するための、オープンなハードウェア/ソフトウェア実験基盤です。
+
+役割を次のように分離します。
 
 ```text
-Local LLM / developer workstation
+Local LLM / 開発用ワークステーション
               |
         network / Git
               |
-         Linux test node
-     (Raspberry Pi 3 is OK)
+        Linux テストノード
+     (Raspberry Pi 3 でも可)
               |
           USB / JTAG
               |
@@ -28,92 +30,92 @@ Local LLM / developer workstation
        Personality Board
        (AGP / PCI / ...)
               |
-        Legacy hardware
+       レガシーハードウェア
 ```
 
-The FPGA handles timing-critical bus behavior and trace capture. Linux handles test orchestration, firmware/bitstream deployment, logging, and higher-level drivers.
+FPGA はタイミングの厳しいバス制御とトレース取得を担当し、Linux はテスト実行、bitstream/firmware 配布、ログ回収、上位ドライバを担当します。
 
-A local LLM may be used as an **optional development agent** that iterates on RTL/firmware/driver code from deterministic hardware test results.
+Local LLM は任意の開発エージェントとして利用でき、決定論的な実機テスト結果を見ながら RTL / firmware / driver を反復修正します。
 
-## Why?
+## なぜ作るのか
 
-Old expansion cards are normally usable only inside the PCs they were designed for. SomethingBus explores whether their interfaces can be preserved as executable open hardware/software rather than only as documentation.
+古い拡張カードは通常、それが想定していた世代の PC の中でしか使えません。SomethingBus では、それらを単なる資料として保存するだけでなく、**実行可能なオープンハードウェア/ソフトウェアとして保存・再利用できないか**を試します。
 
-Possible value:
+想定する価値:
 
-- preservation of PCI/AGP-era hardware knowledge;
-- reusable examples of MMIO, configuration space, DMA/GART-class concepts, option ROMs, and GPU bring-up;
-- a practical FPGA/Linux hardware-in-the-loop teaching platform;
-- a common host for retro-computing and homebrew CPU projects;
-- reproducible compatibility data for otherwise undocumented legacy hardware;
-- experimentation with automated hardware bring-up.
+- PCI/AGP 世代のハードウェア知識の保存
+- MMIO、Configuration Space、DMA/GART 系概念、Option ROM、GPU bring-up の実教材
+- FPGA + Linux の Hardware-in-the-Loop 教材/実験基盤
+- レトロコンピューティングや自作 CPU 用の共通ホスト
+- 未整理な古い機器の互換性データを再現可能な形で蓄積
+- LLM を使った自動 hardware bring-up の研究・実験
 
-The goal is **not** to make a Radeon 9600 competitive with a modern GPU.
+目的は **Radeon 9600 を現代 GPU と競わせることではありません。**
 
-## Design principles
+## 設計原則
 
-1. **Linux first**  
-   Host-side tooling must run on standard Linux. Raspberry Pi OS / Debian ARM64 and Ubuntu x86-64 are intended targets.
+1. **Linux First**  
+   ホスト側ツールは標準的な Linux 上で動作させる。Raspberry Pi OS / Debian ARM64 と Ubuntu x86-64 を主な対象とする。
 
-2. **FPGA for timing, Linux for control**  
-   Timing-critical buses are implemented in FPGA logic. A Raspberry Pi is a controller/test node, not a replacement for the FPGA.
+2. **タイミングは FPGA、制御は Linux**  
+   タイミングの厳しいバス処理は FPGA に任せる。Raspberry Pi はコントローラ/テストノードであり、FPGA の代替ではない。
 
-3. **Open interfaces**  
-   Hardware schematics, PCB files, RTL, firmware, test protocols, drivers, and compatibility results should be publishable.
+3. **公開可能なインターフェース**  
+   回路図、PCB、RTL、firmware、テストプロトコル、driver、互換性結果を公開可能な形で設計する。
 
-4. **Deterministic tests before autonomous iteration**  
-   The LLM proposes changes; deterministic tooling decides PASS/FAIL.
+4. **自律反復より先に決定論的テスト**  
+   LLM は変更案を作れるが、PASS/FAIL の判定は決定論的なテスト系が行う。
 
-5. **Physical safety is not delegated to the LLM**  
-   Voltage limits, power cut-off, bus isolation, watchdog behavior, and over-current protection must exist outside generated RTL/software.
+5. **物理安全を LLM に委ねない**  
+   電圧制限、電源遮断、bus isolation、watchdog、過電流保護は、生成された RTL/ソフトウェアの外側に固定的に存在させる。
 
-6. **Generalize only after the first card works**  
-   Initial development should target one known board. A second independently supported device is the first meaningful proof of generality.
+6. **最初の1枚が動いてから一般化する**  
+   初期開発は既知の1枚に集中する。2台目の異なる機器を独立に対応できた時点を、一般化の最初の証拠とする。
 
-## Planned hardware
+## ハードウェア構想
 
 ### SomethingBus Core
 
-The reusable FPGA side.
+再利用可能な FPGA 側の中核。
 
-Responsibilities:
+担当:
 
-- USB/JTAG-facing control;
-- bus transaction engine;
-- programmable clocks;
-- trace capture;
-- test sequencer;
-- watchdog;
-- standardized interface to Personality Boards.
+- USB/JTAG 側との制御
+- bus transaction engine
+- programmable clock
+- trace capture
+- test sequencer
+- watchdog
+- Personality Board 向け共通インターフェース
 
-An off-the-shelf FPGA development board should be used for the first PoC. A custom core board is explicitly **not required** for the first milestone.
+最初の PoC では市販 FPGA 開発ボードを使います。初期段階で専用 FPGA Core 基板を設計することは **必須ではありません**。
 
 ### Something Connector
 
-A reusable mezzanine-style interface between the FPGA platform and bus-specific hardware.
+FPGA プラットフォームと bus 固有基板の間をつなぐ、再利用可能な mezzanine 型インターフェース。
 
-It should expose enough FPGA I/O, grounds, clocks, management lines, and protected power/control signals to support multiple future Personality Boards.
+将来複数の Personality Board を接続できるよう、十分な FPGA I/O、GND、clock、management signal、安全に制御された power/control signal を持たせます。
 
-The connector specification is **not frozen yet**.
+コネクタ仕様は **まだ未確定** です。
 
-### Personality Boards
+### Personality Board
 
-Bus/device-specific physical interfaces.
+bus / device 固有の物理インターフェース。
 
-Planned examples:
+想定例:
 
 ```text
 Something Connector
     |-- AGP Personality Board
     |-- PCI Personality Board
-    `-- future legacy buses
+    `-- 将来の legacy bus
 ```
 
-The first board is expected to be AGP-oriented.
+最初は AGP Personality Board を想定しています。
 
-## Linux software model
+## Linux ソフトウェア構成
 
-Initial development should stay in userspace:
+初期段階は userspace で完結させます。
 
 ```text
 CLI / Python / C API
@@ -125,38 +127,38 @@ CLI / Python / C API
       FPGA
 ```
 
-Possible later stages:
+将来的には:
 
 ```text
 Linux kernel
     |
 somethingbus driver
     |
-DRM/KMS or other subsystem integration
+DRM/KMS などの subsystem integration
 ```
 
-A normal Linux GPU device (`/dev/dri/...`) is a long-term goal, not a PoC requirement.
+通常の Linux GPU (`/dev/dri/...`) として見せることは長期目標であり、PoC の必須条件ではありません。
 
-## Automated hardware experiment loop
+## 自動ハードウェア実験ループ
 
-A remote/local development server may iterate against a Raspberry Pi test node:
+開発サーバーと Raspberry Pi 等のテストノードを分離し、次のループを回せる構成を目指します。
 
 ```text
-1. Read previous RTL/firmware/driver + test result
-2. Make one bounded change
-3. Lint / simulate / optionally formally check
-4. Build FPGA bitstream or software
-5. Deploy to Linux test node
-6. Program FPGA
-7. Power-cycle target through fixed safety hardware
-8. Run deterministic test
-9. Capture counters / traces / measurements
-10. Produce machine-readable result
-11. Commit successful progress
-12. Repeat
+1. 前回の RTL / firmware / driver と結果を読む
+2. 変更を1つに限定して修正
+3. lint / simulation / 必要に応じ formal check
+4. FPGA bitstream または software を build
+5. Linux テストノードへ配布
+6. FPGA を program
+7. 固定された安全回路を介して target を power-cycle
+8. 決定論的テストを実行
+9. counter / trace / 電気計測値を取得
+10. machine-readable な結果を生成
+11. 成功した進捗を commit
+12. 繰り返す
 ```
 
-Example result:
+結果例:
 
 ```json
 {
@@ -170,118 +172,119 @@ Example result:
 }
 ```
 
-Raw traces should be retained when useful, while the development agent normally consumes compact summaries.
+生の波形は必要に応じて保存し、通常は要約された結果だけを開発エージェントへ渡します。
 
-## First target
+## 最初の対象
 
-Current candidate hardware:
+現時点の候補:
 
-- PowerColor Radeon 9600-class AGP card
-- board marking reported as `R96LE-C3`
-- 128 MB class card
+- PowerColor Radeon 9600 系 AGP card
+- 基板表記 `R96LE-C3` とみられる個体
+- 128 MB 級
 
-**Important:** exact ASIC revision, electrical requirements, bus-mode strapping, and board schematic correspondence are still research items. No modification should be based only on assumptions in this README.
+**重要:** ASIC の正確な revision、電気要件、bus-mode strap、reference schematic との対応関係はまだ調査項目です。この README の推測だけを根拠に改造してはいけません。
 
-The first target is useful because success can be measured incrementally without needing to render a desktop.
+最初から画面表示を目指さず、通信の成立を小さな段階に分けて確認できることを重視します。
 
-## Milestones
+## マイルストーン
 
-### M0 — Documentation and electrical mapping
+### M0 — 資料・電気仕様の確認
 
-- identify the exact board and GPU;
-- obtain primary bus/GPU documentation where legally available;
-- map power rails and relevant AGP signals;
-- define safe electrical limits;
-- choose FPGA development hardware.
+- 正確な基板/GPUを特定
+- 利用可能な一次資料を収集
+- 電源 rail と主要 AGP signal を整理
+- 安全な電気条件を定義
+- FPGA 開発ボードを選定
 
-### M1 — Linux ↔ FPGA automation
+### M1 — Linux ↔ FPGA 自動化
 
-From a Raspberry Pi 3 or other Linux machine:
+Raspberry Pi 3 などの Linux 機から:
 
-- program the FPGA;
-- run a test;
-- retrieve trace/counters;
-- power-cycle the target safely;
-- produce a machine-readable result.
+- FPGA を program
+- test を実行
+- trace/counter を回収
+- target を安全に power-cycle
+- machine-readable な結果を生成
 
-No GPU communication is required yet.
+この段階では GPU 通信は不要。
 
 ### M2 — Something Connector Rev.0
 
-- establish the temporary FPGA-to-Personality-Board interface;
-- clock generation;
-- level/interface protection;
-- current/voltage monitoring;
-- watchdog and hard power cut-off.
+- FPGA ↔ Personality Board の暫定 interface を確立
+- clock generation
+- level/interface protection
+- current/voltage monitoring
+- watchdog と hard power cut-off
 
-### M3 — First device response
+### M3 — 最初のデバイス応答
 
-Read a stable device/configuration identifier or equivalent first-stage response.
+安定した device/configuration ID、またはそれに相当する最初の応答を取得する。
 
-Success means repeated deterministic reads, not a one-off observation.
+1回だけ読めることではなく、繰り返し同じ結果が得られることを成功条件とする。
 
 ### M4 — Option ROM / identification data
 
-Read and checksum stable device ROM/data where applicable.
+該当する場合、device ROM や識別データを読み出し、checksum 一致を確認する。
 
-### M5 — MMIO and memory access
+### M5 — MMIO / memory access
 
-- discover/map device resources;
-- stable register access;
-- test memory read/write if supported.
+- device resource の検出/割当
+- register access の安定化
+- 対応可能なら memory read/write test
 
-### M6 — Video output
+### M6 — 映像出力
 
-For the first GPU:
+最初の GPU で:
 
-- initialize a basic display path;
-- render a known test pattern;
-- optionally verify output using a USB capture device.
+- 基本 display path を初期化
+- 既知の test pattern を表示
+- 必要なら USB capture device で自動確認
 
-### M7 — Generalization test
+### M7 — 一般化テスト
 
-Bring up a **second device/card** without redesigning the FPGA Core.
+FPGA Core を作り直さず、**2台目の device/card** を bring-up する。
 
-This milestone determines whether SomethingBus is a platform rather than a one-card hack.
+ここで SomethingBus が「9600専用Hack」ではなく「再利用可能なプラットフォーム」になったかを判定する。
 
-## Safety model
+## Safety Model
 
-Autonomous experimentation is allowed only behind fixed hardware limits.
+無人・自動実験は、固定された物理安全制約の内側でのみ許可します。
 
-At minimum, later hardware should consider:
+最低限、将来の基板では以下を検討します。
 
-- protected/controlled target power;
-- over-current shutdown;
-- known-safe startup state;
-- bus isolation or output-enable control;
-- voltage compatibility checks;
-- clock-rate limits;
-- FPGA watchdog;
-- manual emergency power removal;
-- measurement/test points.
+- target power の保護/制御
+- 過電流時の hardware shutdown
+- 安全な起動時状態
+- bus isolation / output-enable control
+- voltage compatibility check
+- clock rate limit
+- FPGA watchdog
+- 手動 emergency power removal
+- 計測/test point
 
-Generated RTL must not be able to disable the fundamental protection path.
+生成された RTL から根本的な保護機構を無効化できないようにします。
 
-Initial electrical bring-up should be supervised manually with measurements before unattended runs are enabled.
+最初の電気的 bring-up は人間が測定しながら行い、安全が確認されるまでは無人ループを有効化しません。
 
-## Non-goals for the first version
+## 初版でやらないこと
 
-- modern GPGPU / CUDA / AI acceleration;
-- universal AGP 1x/2x/4x/8x support on day one;
-- direct AGP control from Raspberry Pi GPIO;
-- automatic support for every ATI/NVIDIA/Matrox/SiS device;
-- replacing proper electrical validation with LLM trial-and-error;
-- designing a custom FPGA board before an off-the-shelf board proves the concept.
+- 現代的 GPGPU / CUDA / AI acceleration
+- 初日から AGP 1x/2x/4x/8x 全対応
+- Raspberry Pi GPIO からの AGP 直接制御
+- ATI/NVIDIA/Matrox/SiS 全機種の自動対応
+- 正しい電気検証を LLM の試行錯誤で代替すること
+- 市販 FPGA ボードで PoC する前に専用 FPGA 基板を設計すること
 
-## Repository plan
+## Repository 構成
 
-For now this repository intentionally starts small:
+現時点では意図的に小さく始めます。
 
 ```text
-README.md
+README.md       # 日本語
+README_EN.md    # English
 ```
 
-Expected future structure:
+実装開始後の想定:
 
 ```text
 docs/
@@ -294,18 +297,18 @@ tests/
 compat/
 ```
 
-Those directories should be added only when implementation begins.
+必要になるまでは空ディレクトリを増やしません。
 
-## Project state
+## 現在地
 
-No hardware design is frozen and no compatibility claim has been proven yet.
+ハードウェア設計はまだ固定されておらず、互換性も何も実証されていません。
 
-The immediate question is deliberately narrow:
+最初の問いは意図的に狭くします。
 
-> Can a standard Linux machine, through an FPGA-based open test platform, reproducibly bring up one legacy AGP GPU and turn the resulting process into a reusable platform?
+> 標準 Linux マシンから FPGA ベースのオープンな実験基盤を介して、1枚の古い AGP GPU を再現可能に bring-up し、その過程を別機器にも使える基盤へ一般化できるか？
 
-If yes, expand carefully from there.
+できたら、そこから慎重に広げます。
 
 ## License
 
-TBD before accepting external contributions. Hardware, HDL, host software, and documentation may use different compatible open-source/open-hardware licenses.
+外部 contribution を受け入れる前に決定します。Hardware、HDL、host software、documentation で、それぞれ適切な互換性のある open-source / open-hardware license を採用する可能性があります。
