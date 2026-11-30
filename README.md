@@ -1,3 +1,5 @@
+![Banner](./.github/banner.svg)
+
 # SomethingBus
 
 **日本語** | [English](README_EN.md)
@@ -312,3 +314,7 @@ compat/
 ## License
 
 外部 contribution を受け入れる前に決定します。Hardware、HDL、host software、documentation で、それぞれ適切な互換性のある open-source / open-hardware license を採用する可能性があります。
+
+---
+
+**Sponsor:** If this project is useful to you, consider [sponsoring @eightman999](https://github.com/sponsors/eightman999).
